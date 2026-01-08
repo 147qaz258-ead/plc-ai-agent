@@ -38,7 +38,9 @@ module.exports = {
   plugins: [
     new HtmlWebpackPlugin({
       template: './src/renderer/index.html',
-      filename: 'index.html'
+      filename: 'index.html',
+      inject: true,
+      scriptLoading: 'blocking'
     })
   ],
   mode: process.env.NODE_ENV || 'development',
