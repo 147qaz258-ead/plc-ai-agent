@@ -1,0 +1,1204 @@
+openapi: 3.0.3
+info:
+  title: PLC AI Agent API
+  description: |
+    PLC AI Agent 是一个用于将自然语言转换为西门子PLC代码的桌面应用程序。
+    该应用支持通过AI服务生成SCL（结构化控制语言）代码，并与TIA Portal集成。
+  version: 1.0.0
+  contact:
+    name: PLC AI Agent Team
+    email: support@plc-ai-agent.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: ipc://localhost
+    description: IPC通信协议（Electron主进程）
+
+paths:
+  /generate-code:
+    post:
+      tags:
+        - Code Generation
+      summary: 生成PLC代码
+      description: |
+        使用AI服务将自然语言描述转换为SCL代码。支持多种AI提供商和模型。
+        生成过程包含多个阶段：AI处理、验证、转换和导入。
+      operationId: generateCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateCodeRequest'
+      responses:
+        '200':
+          description: 代码生成成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateCodeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /generation-progress:
+    get:
+      tags:
+        - Code Generation
+      summary: 获取代码生成进度
+      description: 查询指定代码生成的当前状态和进度信息
+      operationId: getGenerationProgress
+      parameters:
+        - name: generationId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 成功获取进度信息
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationProgress'
+
+  /import-to-tia:
+    post:
+      tags:
+        - TIA Integration
+      summary: 导入代码到TIA Portal
+      description: |
+        将生成的SCL代码导入到TIA Portal项目中。支持项目路径、块名称和目标文件夹配置。
+      operationId: importToTia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportToTiaRequest'
+      responses:
+        '200':
+          description: 导入成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportToTiaResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /create-session:
+    post:
+      tags:
+        - Session Management
+      summary: 创建新会话
+      description: |
+        创建新的PLC代码生成会话。会话包含AI设置、TIA配置和其他生成参数。
+      operationId: createSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionRequest'
+      responses:
+        '201':
+          description: 会话创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /load-session:
+    get:
+      tags:
+        - Session Management
+      summary: 加载会话
+      description: 获取指定会话的详细信息，包括所有生成的代码记录
+      operationId: loadSession
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 会话加载成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionWithGenerations'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /list-sessions:
+    get:
+      tags:
+        - Session Management
+      summary: 获取会话列表
+      description: 获取所有会话的简要信息，包括生成数量和最后状态
+      operationId: listSessions
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: 会话列表获取成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSessionsResponse'
+
+  /update-session:
+    put:
+      tags:
+        - Session Management
+      summary: 更新会话
+      description: 更新会话的基本信息和设置
+      operationId: updateSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSessionRequest'
+      responses:
+        '200':
+          description: 会话更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /delete-session:
+    delete:
+      tags:
+        - Session Management
+      summary: 删除会话
+      description: 删除指定会话及其所有相关的生成记录
+      operationId: deleteSession
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 会话删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteSessionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /get-session-generations:
+    get:
+      tags:
+        - Session Management
+      summary: 获取会话生成记录
+      description: 获取指定会话的所有代码生成记录
+      operationId: getSessionGenerations
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: 生成记录获取成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetSessionGenerationsResponse'
+
+  /app-status:
+    get:
+      tags:
+        - Application
+      summary: 获取应用状态
+      description: 获取应用程序的当前状态，包括TIA Portal安装状态和AI服务连接状态
+      operationId: getAppStatus
+      responses:
+        '200':
+          description: 应用状态获取成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppStatus'
+
+  /ai-providers:
+    get:
+      tags:
+        - AI Providers
+      summary: 获取可用的AI提供商和模型
+      description: 获取所有支持的AI提供商列表、模型列表及配置状态，支持后端驱动的动态模型发现
+      operationId: getAIProviders
+      responses:
+        '200':
+          description: AI提供商和模型列表获取成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetAIProvidersResponse'
+
+  /ai-provider-info:
+    get:
+      tags:
+        - AI Providers
+      summary: 获取当前AI提供商信息
+      description: 获取当前激活的AI提供商的详细信息
+      operationId: getCurrentAIProviderInfo
+      responses:
+        '200':
+          description: 当前AI提供商信息获取成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProviderInfo'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /switch-ai-provider:
+    post:
+      tags:
+        - AI Providers
+      summary: 切换AI提供商
+      description: 切换到指定的AI提供商和模型，支持运行时动态切换和自动连接测试
+      operationId: switchAIProvider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchAIProviderRequest'
+      responses:
+        '200':
+          description: AI提供商切换成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SwitchAIProviderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /test-ai-provider:
+    post:
+      tags:
+        - AI Providers
+      summary: 测试AI提供商连接
+      description: 测试指定AI提供商的连接性和可用性
+      operationId: testAIProvider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestAIProviderRequest'
+      responses:
+        '200':
+          description: AI提供商测试完成
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestAIProviderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  schemas:
+    # Request Schemas
+    GenerateCodeRequest:
+      type: object
+      required:
+        - sessionId
+        - userInput
+        - settings
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: 会话ID
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        userInput:
+          type: string
+          minLength: 10
+          maxLength: 5000
+          description: 自然语言描述
+          example: "创建一个电机控制功能块，包含启动、停止、故障检测和自动重置功能"
+        settings:
+          $ref: '#/components/schemas/SessionSettings'
+
+    CreateSessionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+          description: 会话名称
+          example: "电机控制项目"
+        description:
+          type: string
+          maxLength: 500
+          description: 会话描述
+          example: "用于工厂生产线电机控制的PLC代码项目"
+        aiProvider:
+          type: string
+          enum: ["openai", "azure-openai", "gemini", "glm", "local"]
+          description: AI服务提供商
+          default: "openai"
+        tiaVersion:
+          type: string
+          enum: ["v17", "v18", "v19"]
+          description: TIA Portal版本
+          default: "v17"
+        plcType:
+          type: string
+          enum: ["S7-1200", "S7-1500", "S7-300", "S7-400"]
+          description: PLC类型
+          default: "S7-1500"
+        outputFormat:
+          type: string
+          enum: ["scl", "lad"]
+          description: 输出格式
+          default: "scl"
+        autoImport:
+          type: boolean
+          description: 自动导入到TIA
+          default: false
+        validateBeforeImport:
+          type: boolean
+          description: 导入前验证
+          default: true
+
+    UpdateSessionRequest:
+      type: object
+      required:
+        - sessionId
+        - updates
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: 会话ID
+        updates:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 3
+              maxLength: 100
+            description:
+              type: string
+              maxLength: 500
+            settings:
+              $ref: '#/components/schemas/SessionSettings'
+
+    ImportToTiaRequest:
+      type: object
+      required:
+        - generationId
+      properties:
+        generationId:
+          type: string
+          format: uuid
+          description: 生成记录ID
+        projectPath:
+          type: string
+          description: TIA项目文件路径
+          example: "C:\\Projects\\Factory\\Factory.ap19"
+        blockName:
+          type: string
+          description: 块名称
+          example: "MotorControl_FB"
+        folderPath:
+          type: string
+          description: 目标文件夹路径
+          example: "Program blocks\\Motors"
+
+    # Response Schemas
+    GenerateCodeResponse:
+      type: object
+      required:
+        - generationId
+        - status
+        - timestamp
+      properties:
+        generationId:
+          type: string
+          format: uuid
+          description: 生成记录ID
+        status:
+          $ref: '#/components/schemas/GenerationStatus'
+        sclCode:
+          type: string
+          description: 生成的SCL代码
+          maxLength: 50000
+        ladXml:
+          type: string
+          description: 转换的LAD XML
+          maxLength: 100000
+        provider:
+          type: string
+          description: AI提供商
+        model:
+          type: string
+          description: 使用的模型
+        timestamp:
+          type: integer
+          format: int64
+          description: 响应时间戳
+        error:
+          type: string
+          description: 错误信息
+
+    CreateSessionResponse:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/Session'
+
+    UpdateSessionResponse:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/Session'
+
+    ListSessionsResponse:
+      type: object
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionListItem'
+
+    DeleteSessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 删除操作是否成功
+
+    GetSessionGenerationsResponse:
+      type: object
+      properties:
+        generations:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenerationListItem'
+
+    ImportToTiaResponse:
+      type: object
+      required:
+        - success
+      properties:
+        success:
+          type: boolean
+          description: 导入是否成功
+        projectId:
+          type: string
+          description: 项目ID
+        blockName:
+          type: string
+          description: 块名称
+        compileResult:
+          type: string
+          enum: ["success", "warnings", "errors"]
+          description: 编译结果
+        warnings:
+          type: array
+          items:
+            type: string
+          description: 编译警告
+        errors:
+          type: array
+          items:
+            type: string
+          description: 编译错误
+        error:
+          type: string
+          description: 错误信息
+
+    AppStatus:
+      type: object
+      properties:
+        tiaInstalled:
+          type: boolean
+          description: TIA Portal是否已安装
+        tiaVersion:
+          type: string
+          description: 检测到的TIA版本
+        aiConnected:
+          type: boolean
+          description: AI服务连接状态
+        currentSession:
+          type: string
+          format: uuid
+          description: 当前会话ID
+
+    # Data Schemas
+    Session:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+        - settings
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 会话ID
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+          description: 会话名称
+          example: "电机控制项目"
+        description:
+          type: string
+          maxLength: 500
+          description: 会话描述
+          example: "用于工厂生产线电机控制的PLC代码项目"
+        createdAt:
+          type: string
+          format: date-time
+          description: 创建时间
+        updatedAt:
+          type: string
+          format: date-time
+          description: 最后修改时间
+        settings:
+          $ref: '#/components/schemas/SessionSettings'
+
+    SessionSettings:
+      type: object
+      required:
+        - aiProvider
+        - tiaVersion
+      properties:
+        aiProvider:
+          type: string
+          enum: ["openai", "azure-openai", "gemini", "glm", "local"]
+          description: AI服务提供商
+          default: "openai"
+        tiaVersion:
+          type: string
+          enum: ["v17", "v18", "v19"]
+          description: TIA Portal版本
+          default: "v17"
+        plcType:
+          type: string
+          enum: ["S7-1200", "S7-1500", "S7-300", "S7-400"]
+          description: PLC类型
+          default: "S7-1500"
+        outputFormat:
+          type: string
+          enum: ["scl", "lad"]
+          description: 输出格式
+          default: "scl"
+        autoImport:
+          type: boolean
+          description: 自动导入到TIA
+          default: false
+        validateBeforeImport:
+          type: boolean
+          description: 导入前验证
+          default: true
+
+    Generation:
+      type: object
+      required:
+        - id
+        - sessionId
+        - userInput
+        - timestamp
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 生成记录ID
+        sessionId:
+          type: string
+          format: uuid
+          description: 所属会话ID
+        userInput:
+          type: string
+          minLength: 10
+          maxLength: 5000
+          description: 用户输入的自然语言描述
+        sclCode:
+          type: string
+          description: 生成的SCL代码
+          maxLength: 50000
+        ladXml:
+          type: string
+          description: 转换的LAD XML
+          maxLength: 100000
+        importResult:
+          $ref: '#/components/schemas/ImportResult'
+        timestamp:
+          type: string
+          format: date-time
+          description: 生成时间
+        status:
+          $ref: '#/components/schemas/GenerationStatus'
+        error:
+          type: string
+          description: 错误信息
+
+    ImportResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 导入是否成功
+        projectId:
+          type: string
+          description: TIA项目ID
+        blockName:
+          type: string
+          description: 导入的块名称
+        compileSuccess:
+          type: boolean
+          description: 编译是否成功
+        error:
+          type: string
+          description: 导入错误信息
+        timestamp:
+          type: string
+          format: date-time
+          description: 导入时间
+
+    GenerationStatus:
+      type: string
+      enum: ["pending", "generating", "validating", "converting", "importing", "completed", "failed"]
+      description: 代码生成状态
+
+    GenerationProgress:
+      type: object
+      required:
+        - generationId
+        - stage
+        - progress
+        - message
+        - timestamp
+      properties:
+        generationId:
+          type: string
+          format: uuid
+          description: 生成记录ID
+        stage:
+          type: string
+          enum: ["ai-processing", "validation", "conversion", "import"]
+          description: 当前处理阶段
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: 进度百分比
+        message:
+          type: string
+          description: 进度消息
+        timestamp:
+          type: integer
+          format: int64
+          description: 进度更新时间戳
+
+    SessionListItem:
+      type: object
+      required:
+        - id
+        - name
+        - updatedAt
+        - generationCount
+        - lastStatus
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 会话ID
+        name:
+          type: string
+          description: 会话名称
+        description:
+          type: string
+          description: 会话描述
+        updatedAt:
+          type: string
+          format: date-time
+          description: 最后更新时间
+        generationCount:
+          type: integer
+          minimum: 0
+          description: 生成记录数量
+        lastStatus:
+          type: string
+          description: 最后生成状态
+
+    GenerationListItem:
+      type: object
+      required:
+        - id
+        - sessionId
+        - userInput
+        - timestamp
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 生成记录ID
+        sessionId:
+          type: string
+          format: uuid
+          description: 所属会话ID
+        userInput:
+          type: string
+          description: 用户输入
+        timestamp:
+          type: string
+          format: date-time
+          description: 生成时间
+        status:
+          $ref: '#/components/schemas/GenerationStatus'
+        error:
+          type: string
+          description: 错误信息
+
+    SessionWithGenerations:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+        - settings
+        - generations
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 会话ID
+        name:
+          type: string
+          description: 会话名称
+        description:
+          type: string
+          description: 会话描述
+        createdAt:
+          type: string
+          format: date-time
+          description: 创建时间
+        updatedAt:
+          type: string
+          format: date-time
+          description: 最后修改时间
+        settings:
+          $ref: '#/components/schemas/SessionSettings'
+        generations:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenerationListItem'
+          description: 会话的所有生成记录
+
+    AISettings:
+      type: object
+      required:
+        - provider
+      properties:
+        provider:
+          type: string
+          enum: ["openai", "azure-openai", "gemini", "glm", "local"]
+          description: AI服务提供商
+        model:
+          type: string
+          description: 使用的模型
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.1
+          description: 采样温度
+        maxTokens:
+          type: integer
+          minimum: 1
+          maximum: 8000
+          default: 4000
+          description: 最大响应token数
+        topP:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 1.0
+          description: 核采样参数
+        frequencyPenalty:
+          type: number
+          minimum: -2
+          maximum: 2
+          default: 0.0
+          description: 频率惩罚
+        presencePenalty:
+          type: number
+          minimum: -2
+          maximum: 2
+          default: 0.0
+          description: 存在惩罚
+        apiKey:
+          type: string
+          minLength: 10
+          description: API密钥（应加密存储）
+        endpoint:
+          type: string
+          format: uri
+          description: 自定义端点URL（Azure、GLM、Local使用）
+        deploymentName:
+          type: string
+          description: Azure OpenAI 部署名称（仅Azure OpenAI需要）
+        apiVersion:
+          type: string
+          description: Azure OpenAI API版本（仅Azure OpenAI需要）
+          default: "2024-02-15-preview"
+        organization:
+          type: string
+          description: OpenAI组织ID（仅OpenAI需要）
+        topK:
+          type: integer
+          minimum: 1
+          description: 顶部K采样参数（Gemini使用）
+          default: 32
+
+    TiaSettings:
+      type: object
+      required:
+        - version
+        - plcType
+      properties:
+        version:
+          type: string
+          enum: ["v17", "v18", "v19"]
+          description: TIA Portal版本
+        projectPath:
+          type: string
+          pattern: '^.*\.ap\d+$'
+          description: TIA项目文件路径
+        plcType:
+          type: string
+          enum: ["S7-1200", "S7-1500", "S7-300", "S7-400"]
+          description: PLC类型
+        backupBeforeSave:
+          type: boolean
+          default: true
+          description: 保存前创建备份
+        incrementalCompile:
+          type: boolean
+          default: true
+          description: 使用增量编译
+
+    ErrorMessage:
+      type: object
+      required:
+        - code
+        - message
+        - timestamp
+      properties:
+        code:
+          type: string
+          description: 错误代码
+        message:
+          type: string
+          description: 用户友好的错误信息
+        details:
+          type: object
+          description: 技术详情
+        timestamp:
+          type: integer
+          format: int64
+          description: 错误时间戳
+
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            code: "VALIDATION_ERROR"
+            message: "请求参数验证失败"
+            details:
+              field: "userInput"
+              reason: "用户输入必须至少10个字符"
+            timestamp: 1703123456789
+
+    NotFound:
+      description: 资源未找到
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            code: "SESSION_NOT_FOUND"
+            message: "指定的会话不存在"
+            timestamp: 1703123456789
+
+    InternalServerError:
+      description: 服务器内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            code: "INTERNAL_ERROR"
+            message: "服务器处理请求时发生错误"
+            timestamp: 1703123456789
+
+    # AI Provider Schemas
+    GetAIProvidersResponse:
+      type: object
+      properties:
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIProvider'
+          description: AI提供商列表
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIModel'
+          description: 统一的模型列表，包含所有提供商的模型
+        defaultProvider:
+          type: string
+          description: 默认AI提供商
+        hasEnvFile:
+          type: boolean
+          description: 是否存在环境变量配置文件
+        envFilePath:
+          type: string
+          description: 环境变量配置文件路径
+
+    AIProvider:
+      type: object
+      required:
+        - name
+        - displayName
+        - supportedModels
+      properties:
+        name:
+          type: string
+          description: 提供商唯一标识
+          enum: ["openai", "azure-openai", "gemini", "glm", "local"]
+        displayName:
+          type: string
+          description: 提供商显示名称
+        description:
+          type: string
+          description: 提供商描述
+        supportedModels:
+          type: array
+          items:
+            type: string
+          description: 支持的模型列表
+        requiredSettings:
+          type: array
+          items:
+            type: string
+          description: 必需的配置项
+        optionalSettings:
+          type: array
+          items:
+            type: string
+          description: 可选的配置项
+        isAvailable:
+          type: boolean
+          description: 提供商是否可用
+        hasEnvConfig:
+          type: boolean
+          description: 是否有环境变量配置
+
+    AIProviderInfo:
+      type: object
+      required:
+        - name
+        - initialized
+      properties:
+        name:
+          type: string
+          description: 提供商名称
+        model:
+          type: string
+          description: 当前使用的模型
+        initialized:
+          type: boolean
+          description: 是否已初始化
+        settings:
+          type: object
+          description: 当前配置
+        lastTestTime:
+          type: string
+          format: date-time
+          description: 最后测试时间
+        testStatus:
+          type: string
+          enum: ["success", "failed", "not_tested"]
+          description: 测试状态
+
+    SwitchAIProviderRequest:
+      type: object
+      required:
+        - provider
+      properties:
+        provider:
+          type: string
+          enum: ["openai", "azure-openai", "gemini", "glm", "local"]
+          description: 目标AI提供商
+        settings:
+          type: object
+          description: 提供商配置
+          additionalProperties: true
+        testConnection:
+          type: boolean
+          default: true
+          description: 是否在切换后测试连接
+
+    SwitchAIProviderResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 切换是否成功
+        provider:
+          type: string
+          description: 切换后的提供商
+        testResult:
+          type: object
+          description: 连接测试结果
+          properties:
+            success:
+              type: boolean
+            error:
+              type: string
+        error:
+          type: string
+          description: 错误信息
+
+    TestAIProviderRequest:
+      type: object
+      required:
+        - provider
+      properties:
+        provider:
+          type: string
+          enum: ["openai", "azure-openai", "gemini", "glm", "local"]
+          description: 要测试的提供商
+        settings:
+          type: object
+          description: 临时配置（用于测试）
+          additionalProperties: true
+
+    TestAIProviderResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 测试是否成功
+        provider:
+          type: string
+          description: 测试的提供商
+        responseTime:
+          type: integer
+          format: int64
+          description: 响应时间（毫秒）
+        model:
+          type: string
+          description: 测试使用的模型
+        error:
+          type: string
+          description: 错误信息
+        timestamp:
+          type: string
+          format: date-time
+          description: 测试时间
+
+  securitySchemes:
+    IpcSecurity:
+      type: apiKey
+      in: header
+      name: X-IPC-Token
+      description: IPC通信安全令牌
+
+security:
+  - IpcSecurity: []
+
+tags:
+  - name: Code Generation
+    description: 代码生成相关接口，包括自然语言转SCL代码、进度查询等
+  - name: TIA Integration
+    description: TIA Portal集成相关接口，包括代码导入、编译等
+  - name: Session Management
+    description: 会话管理相关接口，包括创建、查询、更新、删除会话
+  - name: AI Providers
+    description: AI服务提供商相关接口，包括提供商管理、切换、测试等
+  - name: Application
+    description: 应用程序状态和管理接口

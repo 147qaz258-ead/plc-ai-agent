@@ -31,7 +31,22 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+### Required Compliance Gates
+
+- [ ] **Architectural Stability**: No unauthorized structural changes, file sizes ≤ 300 lines, function sizes ≤ 50 lines
+- [ ] **API Contract Integrity**: All interface changes backward compatible or properly versioned
+- [ ] **Naming Standards**: Consistent naming conventions applied throughout
+- [ ] **Modular Design**: No circular dependencies, single responsibility per module
+- [ ] **Dependency Management**: All dependencies justified, audited, and pinned
+- [ ] **File Structure**: Strict adherence to established directory layout
+- [ ] **Planning Documentation**: Complete specification and technical design
+- [ ] **Quality Gates**: Testing, linting, security scanning compliance
+
+### Violation Justification (if any)
+
+| Principle | Potential Violation | Justification Required |
+|------------|-------------------|----------------------|
+| [Fill if violating] | [Specific issue] | [Why unavoidable, simpler alternatives rejected] |
 
 ## Project Structure
 

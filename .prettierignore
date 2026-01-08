@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+dist/
+build/
+out/
+
+# Generated files
+coverage/
+*.log
+*.tgz
+
+# Config files that should maintain their format
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Temporary files
+temp/
+tmp/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

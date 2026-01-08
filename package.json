@@ -1,0 +1,187 @@
+{
+  "name": "plc-ai-agent",
+  "version": "0.1.0",
+  "description": "PLC AI Agent - Natural language to Siemens PLC code converter with TIA Portal integration",
+  "main": "src/main/main.js",
+  "homepage": "./",
+  "scripts": {
+    "start": "electron .",
+    "dev": "concurrently \"npm run dev:renderer\" \"npm run dev:main\"",
+    "dev:main": "nodemon --exec electron . --watch src/main --watch src/shared",
+    "dev:renderer": "webpack serve --config webpack.renderer.config.js --mode development",
+    "build": "npm run build:renderer && npm run build:main",
+    "build:renderer": "webpack --config webpack.renderer.config.js --mode production",
+    "build:main": "webpack --config webpack.main.config.js --mode production",
+    "package": "electron-builder",
+    "package:win": "electron-builder --win",
+    "package:linux": "electron-builder --linux",
+    "package:mac": "electron-builder --mac",
+    "dist": "npm run build && electron-builder",
+    "lint": "eslint src/ --ext .js,.ts,.tsx",
+    "lint:fix": "eslint src/ --ext .js,.ts,.tsx --fix",
+    "format": "prettier --write \"src/**/*.{js,ts,tsx,json,css,md}\"",
+    "format:check": "prettier --check \"src/**/*.{js,ts,tsx,json,css,md}\"",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "clean": "rimraf dist build out coverage",
+    "clean:deps": "rimraf node_modules package-lock.json && npm install",
+    "rebuild:deps": "npm run clean:deps && npm run rebuild:native",
+    "rebuild:native": "electron-rebuild"
+  },
+  "keywords": [
+    "plc",
+    "siemens",
+    "tia-portal",
+    "automation",
+    "industrial",
+    "electron",
+    "ai",
+    "natural-language",
+    "code-generation"
+  ],
+  "author": {
+    "name": "PLC AI Agent Team",
+    "email": "support@plc-ai-agent.com"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/plc-ai-agent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/plc-ai-agent/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.22.0",
+    "@babel/preset-env": "^7.22.0",
+    "@babel/preset-react": "^7.22.0",
+    "@babel/preset-typescript": "^7.22.0",
+    "@types/jest": "^29.5.0",
+    "@types/node": "^18.16.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@typescript-eslint/eslint-plugin": "^5.59.0",
+    "@typescript-eslint/parser": "^5.59.0",
+    "babel-loader": "^9.1.0",
+    "concurrently": "^8.0.0",
+    "css-loader": "^6.7.0",
+    "electron": "^25.0.0",
+    "electron-builder": "^23.6.0",
+    "electron-rebuild": "^3.2.0",
+    "eslint": "^8.40.0",
+    "eslint-config-prettier": "^8.8.0",
+    "eslint-plugin-prettier": "^4.2.0",
+    "eslint-plugin-react": "^7.32.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "file-loader": "^6.2.0",
+    "html-webpack-plugin": "^5.5.0",
+    "jest": "^29.5.0",
+    "nodemon": "^2.0.0",
+    "prettier": "^2.8.0",
+    "rimraf": "^5.0.0",
+    "style-loader": "^3.3.0",
+    "ts-jest": "^29.1.0",
+    "ts-loader": "^9.4.0",
+    "typescript": "^5.0.0",
+    "url-loader": "^4.1.0",
+    "webpack": "^5.82.0",
+    "webpack-cli": "^5.1.0",
+    "webpack-dev-server": "^4.15.0"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "axios": "^1.4.0",
+    "dotenv": "^16.3.1",
+    "electron-store": "^8.1.0",
+    "electron-updater": "^5.3.0",
+    "lodash": "^4.17.21",
+    "moment": "^2.29.4",
+    "monaco-editor": "^0.55.1",
+    "node-cron": "^3.0.0",
+    "node-fetch": "^2.6.7",
+    "openai": "^6.9.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "sqlite3": "^5.1.7",
+    "uuid": "^9.0.0",
+    "winston": "^3.9.0"
+  },
+  "build": {
+    "appId": "com.plc-ai-agent.app",
+    "productName": "PLC AI Agent",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "build/**/*",
+      "src/main/**/*",
+      "src/services/**/*",
+      "src/shared/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "src/native/TiaHelper/bin/Release/net6.0",
+        "to": "TiaHelper",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icons/icon.ico"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icons/icon.png",
+      "category": "Development"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icons/icon.icns",
+      "category": "public.app-category.developer-tools"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

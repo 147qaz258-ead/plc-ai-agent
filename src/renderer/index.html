@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';">
+    <title>PLC AI Agent</title>
+    <style>
+        /* Basic reset and layout */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 300px;
+            background-color: #2c3e50;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #34495e;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background-color: #34495e;
+            border-bottom: 1px solid #4a5f7a;
+        }
+
+        .sidebar-header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar-footer {
+            padding: 15px;
+            background-color: #34495e;
+            border-top: 1px solid #4a5f7a;
+            font-size: 12px;
+            color: #95a5a6;
+        }
+
+        /* Main content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: white;
+        }
+
+        .header {
+            height: 60px;
+            background-color: white;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .toolbar {
+            height: 50px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 10px;
+        }
+
+        .workspace {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Input Panel */
+        .input-panel {
+            width: 400px;
+            background-color: #ffffff;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-header {
+            padding: 15px 20px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: 500;
+        }
+
+        .input-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .input-textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .input-textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        /* Editor Area */
+        .editor-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .editor-tabs {
+            height: 40px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-size: 14px;
+        }
+
+        .tab.active {
+            border-bottom-color: #3498db;
+            color: #3498db;
+            font-weight: 500;
+        }
+
+        .editor-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #code-editor {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-secondary {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+        }
+
+        .btn-success {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #229954;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            height: 25px;
+            background-color: #2c3e50;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 12px;
+            border-top: 1px solid #34495e;
+        }
+
+        .status-item {
+            margin-right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #95a5a6;
+        }
+
+        .status-indicator.connected {
+            background-color: #27ae60;
+        }
+
+        .status-indicator.error {
+            background-color: #e74c3c;
+        }
+
+        .status-indicator.warning {
+            background-color: #f39c12;
+        }
+
+        /* AI Provider Panel Container */
+        #ai-provider-panel-container {
+            margin-bottom: 20px;
+            background: #ffffff;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        /* Session list */
+        .session-list {
+            margin-bottom: 20px;
+        }
+
+        .session-item {
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .session-item:hover {
+            background-color: #34495e;
+        }
+
+        .session-item.active {
+            background-color: #3498db;
+        }
+
+        .session-name {
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .session-meta {
+            font-size: 12px;
+            color: #95a5a6;
+        }
+
+        /* Loading and progress */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #e0e0e0;
+            border-top: 2px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background-color: #e0e0e0;
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #3498db;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 200px;
+            }
+
+            .input-panel {
+                width: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>PLC AI Agent</h1>
+            </div>
+            <div class="sidebar-content">
+                <!-- AI Provider Settings -->
+                <div id="ai-provider-panel-container">
+                    <!-- AI Provider Panel will be initialized here -->
+                </div>
+
+                <!-- Session Management -->
+                <div class="session-list">
+                    <h3 style="margin-bottom: 10px; font-size: 14px;">Sessions</h3>
+                    <div id="session-list-container">
+                        <!-- Sessions will be populated here -->
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <button class="btn btn-secondary" id="new-session-btn" style="width: 100%;">
+                            + New Session
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="sidebar-footer">
+                Version 1.0.0
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <div class="header-title" id="current-session-name">No Session Selected</div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Toolbar -->
+                <div class="toolbar">
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="generate-btn">
+                            Generate Code
+                        </button>
+                        <button class="btn btn-secondary" id="validate-btn">
+                            Validate
+                        </button>
+                        <button class="btn btn-success" id="import-tia-btn">
+                            Import to TIA
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Workspace -->
+                <div class="workspace">
+                    <!-- Input Panel -->
+                    <div class="input-panel">
+                        <div class="input-header">
+                            Natural Language Input
+                        </div>
+                        <div class="input-content">
+                            <textarea
+                                id="user-input"
+                                class="input-textarea"
+                                placeholder="Describe the PLC logic you want to generate..."
+                            ></textarea>
+                            <div style="margin-top: 15px;">
+                                <label style="display: block; margin-bottom: 5px; font-weight: 500;">Output Format:</label>
+                                <select id="output-format" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                                    <option value="scl">SCL</option>
+                                    <option value="lad">LAD (Ladder)</option>
+                                    <option value="both">Both SCL and LAD</option>
+                                </select>
+                            </div>
+                            <div style="margin-top: 15px;">
+                                <label style="display: flex; align-items: center; gap: 5px;">
+                                    <input type="checkbox" id="auto-import">
+                                    <span>Auto-import to TIA Portal</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Editor Area -->
+                    <div class="editor-area">
+                        <div class="editor-tabs">
+                            <div class="tab active" data-tab="scl">SCL Code</div>
+                            <div class="tab" data-tab="lad">LAD XML</div>
+                            <div class="tab" data-tab="output">Output</div>
+                        </div>
+                        <div class="editor-container">
+                            <div id="code-editor"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Bar -->
+            <div class="status-bar">
+                <div class="status-item">
+                    <div class="status-indicator" id="ai-status"></div>
+                    <span id="ai-status-text">AI Service</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-indicator" id="tia-status"></div>
+                    <span id="tia-status-text">TIA Portal</span>
+                </div>
+                <div class="status-item">
+                    <span id="status-message">Ready</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading hidden">
+        <div class="spinner"></div>
+        <span id="loading-text">Processing...</span>
+    </div>
+
+    <!-- Component Scripts -->
+    <script src="components/ai-provider-panel.js"></script>
+    <script src="components/input-panel.js"></script>
+
+    <!-- Main Renderer Script -->
+    <script src="renderer.js"></script>
+</body>
+</html>
