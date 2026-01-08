@@ -6,7 +6,8 @@ module.exports = {
   entry: './src/renderer/index.js',
   output: {
     path: path.resolve(__dirname, 'build'),
-    filename: 'renderer.js'
+    filename: 'renderer.js',
+    publicPath: '/'
   },
   resolve: {
     extensions: ['.js', '.jsx', '.json']
