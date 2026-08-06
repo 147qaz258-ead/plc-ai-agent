@@ -142,3 +142,5 @@ config/local.json
 user-config.json
 *.key
 *.pem
+# AI assistant
+.claude/
